@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#0a0e1a">
+<title>BashaStor | مركز التطبيقات الرقمية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#0ea5e9;--primary-dark:#0284c7;--primary-light:#7dd3fc;--primary-glass:rgba(14,165,233,0.1);--primary-glow:rgba(14,165,233,0.2);--blue:#3b82f6;--blue-dark:#2563eb;--success:#10b981;--success-glass:rgba(16,185,129,0.12);--error:#ef4444;--error-glass:rgba(239,68,68,0.12);--warning:#f59e0b;--warning-glass:rgba(245,158,11,0.12);--info:#6366f1;--info-glass:rgba(99,102,241,0.12);--bg:#060b18;--bg-card:#0d1628;--bg-glass:rgba(13,22,40,0.82);--bg-elevated:#162240;--bg-surface:#1a2d4a;--text:#f0f4ff;--text-secondary:#94a3b8;--text-light:#475569;--border:#1e3a5f;--border-light:rgba(14,165,233,0.08);--shadow:0 8px 40px rgba(0,0,0,0.5);--shadow-hover:0 20px 60px rgba(0,0,0,0.6);--shadow-glow:0 0 50px rgba(14,165,233,0.08);--radius:18px;--radius-sm:12px;--radius-lg:28px;--radius-xl:36px;--transition:0.45s cubic-bezier(0.22,1,0.36,1);--bounce:cubic-bezier(0.34,1.56,0.64,1);--spring:cubic-bezier(0.68,-0.55,0.27,1.55);--font:'Cairo',sans-serif;--font-en:'Inter',sans-serif;--gradient:linear-gradient(135deg,#0ea5e9,#3b82f6);--gradient-warm:linear-gradient(135deg,#0ea5e9,#8b5cf6);--gradient-card:linear-gradient(135deg,rgba(14,165,233,0.06),rgba(59,130,246,0.06))}
+.light{--bg:#f0f5ff;--bg-card:#ffffff;--bg-glass:rgba(255,255,255,0.92);--bg-elevated:#eef2f8;--bg-surface:#e2e8f0;--text:#0f172a;--text-secondary:#475569;--text-light:#94a3b8;--border:#d1d9e6;--border-light:rgba(59,130,246,0.06);--shadow:0 8px 40px rgba(0,0,0,0.05);--shadow-hover:0 20px 60px rgba(0,0,0,0.09);--shadow-glow:0 0 40px rgba(14,165,233,0.06);--gradient-card:linear-gradient(135deg,rgba(14,165,233,0.03),rgba(59,130,246,0.03))}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;direction:rtl;transition:background 0.6s ease,color 0.6s ease;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{text-decoration:none;color:inherit}
+ul{list-style:none}
+img{max-width:100%;display:block}
+input,textarea,select,button{font-family:inherit;font-size:inherit;outline:none;border:none}
+button{cursor:pointer;background:none}
+::selection{background:var(--primary);color:#fff}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--text-light);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-secondary)}
+
+/* Dynamic Background */
+.bg-orb{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;pointer-events:none}
+.bg-orb span{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.3;animation:orbFloat 20s ease-in-out infinite}
+.bg-orb span:nth-child(1){width:500px;height:500px;background:#0ea5e9;top:-120px;left:-80px;animation-delay:0s;opacity:0.15}
+.bg-orb span:nth-child(2){width:400px;height:400px;background:#8b5cf6;bottom:-100px;right:-60px;animation-delay:-7s;opacity:0.12}
+.bg-orb span:nth-child(3){width:350px;height:350px;background:#3b82f6;top:40%;left:55%;animation-delay:-14s;opacity:0.08}
+.bg-orb span:nth-child(4){width:250px;height:250px;background:#06b6d4;top:60%;left:10%;animation-delay:-5s;opacity:0.1}
+.bg-orb span:nth-child(5){width:300px;height:300px;background:#6366f1;bottom:20%;right:30%;animation-delay:-11s;opacity:0.07}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}25%{transform:translate(40px,-60px) scale(1.1)}50%{transform:translate(-30px,30px) scale(0.95)}75%{transform:translate(50px,40px) scale(1.05)}}
+
+/* Loading */
+.loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99999;transition:opacity 0.8s ease,visibility 0.8s ease}
+.loading-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loading-ring{width:72px;height:72px;border-radius:50%;border:2px solid rgba(14,165,233,0.1);border-top-color:var(--primary);border-bottom-color:var(--blue);animation:loadSpin 0.8s linear infinite;margin-bottom:24px;position:relative}
+.loading-ring::after{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(139,92,246,0.1);border-left-color:var(--info);animation:loadSpin 0.6s linear infinite reverse}
+@keyframes loadSpin{to{transform:rotate(360deg)}}
+.loading-logo{font-size:42px;font-weight:900;background:var(--gradient-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;letter-spacing:-1.5px;animation:loadPulse 1.5s ease-in-out infinite}
+@keyframes loadPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.7;transform:scale(0.97)}}
+.loading-text{font-size:13px;color:var(--text-secondary);font-weight:500;letter-spacing:0.3px}
+.loading-progress{width:160px;height:3px;background:var(--bg-surface);border-radius:4px;margin-top:20px;overflow:hidden;position:relative}
+.loading-progress span{position:absolute;inset:0;background:var(--gradient);border-radius:4px;animation:loadBar 1.2s ease-in-out infinite;width:40%}
+@keyframes loadBar{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+
+/* Header */
+header{position:fixed;top:12px;left:12px;right:12px;z-index:1000;background:var(--bg-glass);backdrop-filter:blur(40px) saturate(1.6);-webkit-backdrop-filter:blur(40px) saturate(1.6);border-radius:var(--radius-xl);border:1px solid var(--border-light);padding:0 20px;height:64px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 30px rgba(0,0,0,0.3);transition:all var(--transition);max-width:1200px;margin:0 auto}
+.header-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.header-brand .brand-icon{width:34px;height:34px;border-radius:12px;background:var(--gradient-warm);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;box-shadow:0 4px 16px rgba(14,165,233,0.25)}
+.header-brand .brand-text{font-size:17px;font-weight:800;background:var(--gradient-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.3px}
+.header-center{flex:1;max-width:320px;margin:0 8px;position:relative}
+.header-center input{width:100%;padding:10px 18px 10px 40px;background:var(--bg-surface);border:1.5px solid var(--border);border-radius:40px;color:var(--text);font-size:13px;transition:all var(--transition)}
+.header-center input:focus{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-glass)}
+.header-center input::placeholder{color:var(--text-light)}
+.header-center .hs-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:var(--text-light);pointer-events:none;transition:fill var(--transition)}
+.header-center:focus-within .hs-icon{fill:var(--primary)}
+.header-left{display:flex;align-items:center;gap:6px;margin-right:auto}
+.h-btn{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:all var(--transition);background:transparent;color:var(--text-secondary);position:relative}
+.h-btn:hover{background:var(--primary-glass);color:var(--primary);transform:translateY(-1px)}
+.h-btn:active{transform:scale(0.9)}
+.h-btn svg{width:18px;height:18px;fill:currentColor}
+.h-btn .h-badge{position:absolute;top:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:var(--error);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+/* Hero */
+.hero{text-align:center;padding:120px 20px 60px;position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hero-inner{position:relative;z-index:2;max-width:700px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;background:var(--primary-glass);border:1px solid rgba(14,165,233,0.15);border-radius:40px;font-size:12px;font-weight:600;color:var(--primary);margin-bottom:24px;animation:fadeUp 0.8s ease 0.1s both}
+.hero-logo{width:90px;height:90px;border-radius:28px;background:var(--gradient-warm);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:36px;font-weight:900;color:#fff;box-shadow:0 8px 40px rgba(14,165,233,0.2),0 0 80px rgba(14,165,233,0.08);animation:heroLogo 1.2s var(--bounce) 0.1s both;position:relative}
+.hero-logo::after{content:'';position:absolute;inset:-4px;border-radius:32px;border:1.5px solid rgba(14,165,233,0.15);animation:heroPulse 3s ease-in-out infinite}
+@keyframes heroPulse{0%,100%{opacity:0.5;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+.hero h1{font-size:80px;font-weight:900;background:var(--gradient-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;letter-spacing:-3px;animation:heroIn 1s var(--bounce) 0.2s both;line-height:1}
+.hero h1 .hero-dot{color:var(--primary);-webkit-text-fill-color:var(--primary)}
+.hero p{font-size:18px;color:var(--text-secondary);margin-bottom:32px;animation:fadeUp 0.8s ease 0.35s both;max-width:480px;margin-left:auto;margin-right:auto;line-height:1.7}
+@keyframes heroIn{0%{opacity:0;transform:scale(0.85) translateY(40px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes heroLogo{0%{opacity:0;transform:scale(0.5) rotate(-10deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;animation:fadeUp 0.8s ease 0.5s both}
+.hero-btn{display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:60px;font-size:14px;font-weight:600;transition:all var(--transition);cursor:pointer;position:relative;overflow:hidden}
+.hero-btn.primary{background:var(--gradient);color:#fff;box-shadow:0 4px 28px rgba(14,165,233,0.25)}
+.hero-btn.primary:hover{box-shadow:0 8px 40px rgba(14,165,233,0.4);transform:translateY(-3px)}
+.hero-btn.primary:active{transform:translateY(0) scale(0.97)}
+.hero-btn.ghost{background:var(--bg-surface);color:var(--text);border:1px solid var(--border)}
+.hero-btn.ghost:hover{background:var(--border);transform:translateY(-3px)}
+.hero-btn.ghost:active{transform:scale(0.97)}
+.hero-btn svg{width:18px;height:18px;fill:currentColor}
+.hero-scroll{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text-light);font-size:11px;font-weight:500;letter-spacing:1px;animation:fadeUp 0.8s ease 0.8s both}
+.hero-scroll .scroll-ind{width:20px;height:30px;border-radius:10px;border:2px solid var(--text-light);position:relative;display:flex;align-items:center;justify-content:center}
+.hero-scroll .scroll-ind::after{content:'';width:4px;height:8px;border-radius:2px;background:var(--primary);animation:scrollDot 1.8s ease-in-out infinite}
+@keyframes scrollDot{0%,100%{transform:translateY(-6px);opacity:0.3}50%{transform:translateY(6px);opacity:1}}
+
+/* Content */
+.content-area{flex:1;padding:0 20px 100px;max-width:1200px;margin:0 auto;width:100%}
+.page-section{display:none;animation:sectionIn 0.6s ease}
+.page-section.active{display:block}
+@keyframes sectionIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding:0 4px}
+.section-header h2{font-size:20px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px}
+.section-header h2 svg{width:20px;height:20px;fill:var(--primary)}
+.section-header .count-badge{font-size:12px;background:var(--primary-glass);color:var(--primary);padding:4px 14px;border-radius:20px;font-weight:600;transition:all var(--transition)}
+.section-top{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;justify-content:space-between}
+.sort-group{display:flex;gap:6px}
+.sort-btn{padding:6px 16px;border-radius:30px;font-size:12px;font-weight:600;background:var(--bg-surface);color:var(--text-secondary);border:1px solid var(--border);transition:all var(--transition);cursor:pointer}
+.sort-btn:hover{background:var(--border);color:var(--text)}
+.sort-btn.active{background:var(--gradient);color:#fff;border-color:transparent}
+
+/* Apps Grid */
+.apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.app-card{background:var(--bg-glass);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);border:1px solid var(--border-light);border-radius:var(--radius);padding:28px 22px;text-align:center;transition:all var(--transition);cursor:pointer;position:relative;overflow:hidden;animation:cardIn 0.6s ease both}
+.app-card::before{content:'';position:absolute;inset:0;background:var(--gradient-card);opacity:0;transition:opacity var(--transition);pointer-events:none}
+.app-card::after{content:'';position:absolute;top:0;left:var(--mx,50%);width:0;height:1.5px;background:var(--gradient);transition:all 0.7s ease;transform:translateX(-50%);border-radius:2px}
+.app-card:hover::before{opacity:1}
+.app-card:hover::after{width:70%}
+.app-card:hover{transform:translateY(-10px) scale(1.02);border-color:var(--primary-glass);box-shadow:var(--shadow-hover),0 0 60px rgba(14,165,233,0.06)}
+.app-card:active{transform:translateY(-4px) scale(0.98)}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.app-card .app-icon{width:80px;height:80px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#fff;margin:0 auto 16px;position:relative;transition:all 0.6s var(--bounce);box-shadow:0 8px 32px rgba(0,0,0,0.3);overflow:hidden}
+.app-card:hover .app-icon{transform:scale(1.1) rotate(-4deg)}
+.app-card .app-icon img{width:100%;height:100%;border-radius:24px;object-fit:cover}
+.app-card h3{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;position:relative}
+.app-card .app-desc{font-size:12px;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:12px;position:relative;line-height:1.6;min-height:2.6em}
+.app-card .app-meta{font-size:11px;color:var(--text-light);display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px;position:relative;flex-wrap:wrap}
+.app-card .app-meta span{display:flex;align-items:center;gap:5px}
+.app-card .app-meta svg{width:13px;height:13px;fill:var(--text-light)}
+.app-card .btn-details{padding:10px 32px;border-radius:40px;background:var(--gradient);color:#fff;font-weight:600;font-size:13px;transition:all var(--transition);position:relative;overflow:hidden;border:none;cursor:pointer}
+.app-card .btn-details:hover{box-shadow:0 4px 24px rgba(14,165,233,0.3);transform:translateY(-2px)}
+.app-card .btn-details:active{transform:scale(0.95)}
+.empty-state{text-align:center;padding:80px 20px;grid-column:1/-1}
+.empty-state .empty-icon{width:80px;height:80px;border-radius:24px;background:var(--bg-surface);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.empty-state .empty-icon svg{width:40px;height:40px;fill:var(--text-light);opacity:0.4}
+.empty-state h3{font-size:20px;font-weight:700;color:var(--text);margin-bottom:4px}
+.empty-state p{font-size:14px;color:var(--text-secondary)}
+
+/* Detail Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:5000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal-overlay.show .modal{animation:modalShow 0.5s var(--bounce)}
+@keyframes modalShow{0%{opacity:0;transform:scale(0.8) translateY(50px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.modal{background:var(--bg-glass);backdrop-filter:blur(50px) saturate(1.6);-webkit-backdrop-filter:blur(50px) saturate(1.6);border-radius:var(--radius-lg);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;border:1px solid var(--border-light);box-shadow:var(--shadow-hover);position:relative}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:24px 28px 10px;position:sticky;top:0;background:var(--bg-glass);backdrop-filter:blur(50px);-webkit-backdrop-filter:blur(50px);z-index:2;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.modal-header h2{font-size:20px;font-weight:700;color:var(--text)}
+.modal-close{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);transition:all var(--transition);cursor:pointer;background:var(--bg-surface)}
+.modal-close:hover{background:var(--error-glass);color:var(--error);transform:rotate(90deg)}
+.modal-body{padding:8px 28px 28px}
+.modal-body .detail-icon{width:96px;height:96px;border-radius:28px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#fff;position:relative;box-shadow:0 8px 32px rgba(0,0,0,0.2);overflow:hidden}
+.modal-body .detail-icon img{width:100%;height:100%;border-radius:28px;object-fit:cover}
+.modal-body .detail-title{font-size:24px;font-weight:800;text-align:center;margin-bottom:2px}
+.modal-body .detail-sub{font-size:13px;color:var(--text-secondary);text-align:center;margin-bottom:16px}
+.modal-body .detail-meta{display:flex;justify-content:center;gap:24px;font-size:13px;color:var(--text-secondary);margin-bottom:20px;flex-wrap:wrap}
+.modal-body .detail-meta .dm-item{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--bg-surface);padding:10px 20px;border-radius:var(--radius-sm);min-width:80px}
+.modal-body .detail-meta .dm-item .dm-val{font-size:16px;font-weight:700;color:var(--text)}
+.modal-body .detail-meta .dm-item .dm-label{font-size:10px;color:var(--text-light)}
+.modal-body .detail-desc{font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:18px;text-align:justify;background:var(--bg-surface);border-radius:var(--radius-sm);padding:16px 20px}
+.modal-body .detail-feat{background:var(--bg-surface);border-radius:var(--radius-sm);padding:16px 20px;margin-bottom:20px}
+.modal-body .detail-feat h4{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--primary);display:flex;align-items:center;gap:6px}
+.modal-body .detail-feat ul{display:flex;flex-direction:column;gap:8px}
+.modal-body .detail-feat li{font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:10px}
+.modal-body .detail-feat li::before{content:'✦';color:var(--primary);font-size:10px;flex-shrink:0}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions .btn-full{grid-column:1/-1}
+.modal-actions .btn{padding:14px;border-radius:var(--radius-sm);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:all var(--transition);cursor:pointer;border:none}
+.modal-actions .btn-primary{background:var(--gradient);color:#fff;box-shadow:0 4px 20px rgba(14,165,233,0.2)}
+.modal-actions .btn-primary:hover{box-shadow:0 6px 28px rgba(14,165,233,0.35);transform:translateY(-2px)}
+.modal-actions .btn-primary:active{transform:translateY(0) scale(0.97)}
+.modal-actions .btn-secondary{background:var(--bg-surface);color:var(--text);border:1px solid var(--border)}
+.modal-actions .btn-secondary:hover{background:var(--border);transform:translateY(-1px)}
+.modal-actions .btn-secondary:active{transform:scale(0.97)}
+.password-modal{text-align:center}
+.password-modal .pass-label{font-size:14px;color:var(--text-secondary);margin-bottom:16px}
+.password-modal .pass-input{width:100%;max-width:240px;padding:14px 18px;background:var(--bg-surface);border:2px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:18px;text-align:center;transition:all var(--transition);margin:0 auto 12px;letter-spacing:6px;font-family:var(--font-en);display:block}
+.password-modal .pass-input:focus{border-color:var(--primary);box-shadow:0 0 0 5px var(--primary-glass)}
+.password-modal .pass-error{color:var(--error);font-size:13px;display:none;margin-bottom:8px}
+.password-modal .pass-links{margin-top:14px}
+.password-modal .pass-links a{color:var(--primary);font-size:13px;font-weight:600;transition:color var(--transition);display:inline-flex;align-items:center;gap:6px}
+.password-modal .pass-links a:hover{color:var(--primary-light)}
+
+/* Toast */
+.toast-container{position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;align-items:center;width:100%;max-width:420px}
+.toast{display:flex;align-items:center;gap:14px;padding:14px 22px;background:var(--bg-glass);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:16px;box-shadow:0 12px 48px rgba(0,0,0,0.4),0 0 0 1px rgba(255,255,255,0.03);pointer-events:auto;animation:toastIn 0.5s var(--bounce);width:fit-content;max-width:100%;direction:rtl}
+.toast.removing{animation:toastOut 0.35s ease forwards}
+.toast-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.toast-icon svg{width:16px;height:16px;fill:#fff}
+.toast-icon.success{background:var(--success);box-shadow:0 4px 12px rgba(16,185,129,0.3)}
+.toast-icon.error{background:var(--error);box-shadow:0 4px 12px rgba(239,68,68,0.3)}
+.toast-icon.warning{background:var(--warning);box-shadow:0 4px 12px rgba(245,158,11,0.3)}
+.toast-icon.info{background:var(--info);box-shadow:0 4px 12px rgba(99,102,241,0.3)}
+.toast-content{flex:1;text-align:right}
+.toast-title{font-size:14px;font-weight:700;color:var(--text)}
+.toast-message{font-size:12px;color:var(--text-secondary);margin-top:2px}
+@keyframes toastIn{0%{opacity:0;transform:translateY(-24px) scale(0.9)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toastOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-16px) scale(0.9)}}
+
+/* Admin */
+.admin-panel{position:fixed;inset:0;background:var(--bg-glass);backdrop-filter:blur(50px) saturate(1.6);-webkit-backdrop-filter:blur(50px) saturate(1.6);z-index:6000;display:none;flex-direction:column;padding:20px;overflow-y:auto}
+.admin-panel.show{display:flex}
+.admin-inner{width:100%;max-width:900px;margin:0 auto}
+.admin-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding:16px 20px;background:var(--bg-surface);border-radius:var(--radius);border:1px solid var(--border)}
+.admin-top h2{font-size:22px;font-weight:800;background:var(--gradient-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.admin-top .admin-close{padding:10px 20px;border-radius:12px;background:var(--error-glass);color:var(--error);font-weight:600;font-size:13px;transition:all var(--transition);cursor:pointer;border:none}
+.admin-top .admin-close:hover{background:rgba(239,68,68,0.2);transform:translateY(-1px)}
+
+/* Dashboard Stats */
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:var(--bg-glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:18px 20px;display:flex;align-items:center;gap:14px;transition:all var(--transition)}
+.stat-card:hover{transform:translateY(-3px);border-color:var(--primary-glass);box-shadow:var(--shadow-glow)}
+.stat-card .stat-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stat-card .stat-icon svg{width:22px;height:22px;fill:#fff}
+.stat-card .stat-icon.blue{background:var(--gradient)}
+.stat-card .stat-icon.green{background:linear-gradient(135deg,#10b981,#059669)}
+.stat-card .stat-icon.purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.stat-card .stat-icon.orange{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.stat-card .stat-info{}
+.stat-card .stat-info .stat-num{font-size:24px;font-weight:800;color:var(--text);line-height:1.2}
+.stat-card .stat-info .stat-label{font-size:12px;color:var(--text-secondary)}
+
+.admin-tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.admin-tab{padding:10px 24px;border-radius:40px;font-size:14px;font-weight:600;transition:all var(--transition);background:var(--bg-surface);color:var(--text-secondary);border:1px solid var(--border);cursor:pointer}
+.admin-tab.active{background:var(--gradient);color:#fff;border-color:transparent;box-shadow:0 4px 20px rgba(14,165,233,0.2)}
+.admin-tab:hover:not(.active){background:var(--border);transform:translateY(-1px)}
+.admin-section{display:none;animation:fadeIn 0.4s ease}
+.admin-section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.admin-form{display:flex;flex-direction:column;gap:14px;background:var(--bg-glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border-light);border-radius:var(--radius);padding:24px}
+.admin-form .f-label{display:block;font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px}
+.admin-form .f-control{width:100%;padding:12px 16px;background:var(--bg-surface);border:2px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;transition:all var(--transition)}
+.admin-form .f-control:focus{border-color:var(--primary);box-shadow:0 0 0 5px var(--primary-glass)}
+.admin-form textarea.f-control{resize:vertical;min-height:90px}
+.admin-form .file-wrap{position:relative}
+.admin-form .file-wrap input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.admin-form .file-wrap .file-label{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-surface);border:2px dashed var(--border);border-radius:var(--radius-sm);color:var(--text-secondary);font-size:14px;cursor:pointer;transition:all var(--transition)}
+.admin-form .file-wrap .file-label:hover{border-color:var(--primary);color:var(--primary)}
+.admin-form .file-prev{width:80px;height:80px;border-radius:12px;object-fit:cover;margin-top:8px;display:none}
+.admin-form .file-prev.show{display:block}
+.admin-form .f-btn{width:100%;padding:14px;border-radius:var(--radius-sm);background:var(--gradient);color:#fff;font-weight:700;font-size:15px;transition:all var(--transition);cursor:pointer;border:none}
+.admin-form .f-btn:hover{box-shadow:0 4px 24px rgba(14,165,233,0.3);transform:translateY(-2px)}
+.admin-form .f-btn:active{transform:translateY(0) scale(0.97)}
+.admin-list{display:flex;flex-direction:column;gap:10px}
+.admin-list .l-item{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--bg-surface);border-radius:var(--radius-sm);border:1px solid var(--border);transition:all var(--transition)}
+.admin-list .l-item:hover{border-color:var(--primary-glass)}
+.admin-list .l-item .li-info{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.admin-list .l-item .li-avatar{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0}
+.admin-list .l-item .li-name{font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-list .l-item .li-actions{display:flex;gap:6px;flex-shrink:0}
+.admin-list .l-item .li-actions button{padding:8px;border-radius:8px;color:var(--text-secondary);transition:all var(--transition);cursor:pointer;border:none;background:none}
+.admin-list .l-item .li-actions button:hover{background:var(--error-glass);color:var(--error);transform:scale(1.1)}
+.admin-list .l-item .li-actions button.edit-btn:hover{background:var(--primary-glass);color:var(--primary)}
+.admin-list .l-item .li-actions button svg{width:18px;height:18px;fill:currentColor}
+.admin-gate{text-align:center;padding:60px 20px;max-width:400px;margin:40px auto;background:var(--bg-glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border-light);border-radius:var(--radius-lg)}
+.admin-gate .gate-icon{width:72px;height:72px;border-radius:20px;background:var(--gradient);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 8px 32px rgba(14,165,233,0.15)}
+.admin-gate .gate-icon svg{width:36px;height:36px;fill:#fff}
+.admin-gate h2{font-size:22px;font-weight:800;margin-bottom:6px}
+.admin-gate p{font-size:14px;color:var(--text-secondary);margin-bottom:24px}
+.admin-gate .g-input{width:100%;padding:14px 18px;background:var(--bg-surface);border:2px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:16px;text-align:center;transition:all var(--transition);margin-bottom:12px}
+.admin-gate .g-input:focus{border-color:var(--primary);box-shadow:0 0 0 5px var(--primary-glass)}
+.admin-gate .g-error{color:var(--error);font-size:13px;display:none;margin-bottom:8px}
+.admin-gate .g-btn{width:100%;padding:14px;border-radius:var(--radius-sm);background:var(--gradient);color:#fff;font-weight:700;font-size:15px;transition:all var(--transition);cursor:pointer;border:none}
+.admin-gate .g-btn:hover{box-shadow:0 4px 24px rgba(14,165,233,0.3);transform:translateY(-2px)}
+.report-item{background:var(--bg-surface);border-radius:var(--radius-sm);padding:16px 20px;margin-bottom:10px;border:1px solid var(--border);transition:all var(--transition)}
+.report-item:hover{border-color:var(--primary-glass)}
+.report-item .r-text{font-size:14px;color:var(--text);margin-bottom:6px;line-height:1.6}
+.report-item .r-meta{font-size:11px;color:var(--text-light);display:flex;align-items:center;gap:12px}
+.report-item .r-del{color:var(--error);font-size:12px;font-weight:600;cursor:pointer;transition:color var(--transition)}
+.report-item .r-del:hover{color:#dc2626}
+
+/* Channels */
+.channels-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:8px 0}
+.channel-card{background:var(--bg-glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border-light);border-radius:var(--radius);padding:24px 16px 20px;text-align:center;transition:all var(--transition);cursor:pointer}
+.channel-card:hover{transform:translateY(-8px);border-color:var(--primary-glass);box-shadow:var(--shadow-glow),0 0 40px rgba(14,165,233,0.04)}
+.channel-card:active{transform:translateY(-3px) scale(0.97)}
+.channel-card .ch-icon{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,0.2);transition:all var(--transition)}
+.channel-card:hover .ch-icon{transform:scale(1.06)}
+.channel-card .ch-icon img{width:100%;height:100%;border-radius:18px;object-fit:cover}
+.channel-card .ch-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px}
+.channel-card .ch-desc{font-size:11px;color:var(--text-light);margin-bottom:12px}
+.channel-card .ch-btn{padding:7px 22px;border-radius:30px;background:var(--gradient);color:#fff;font-size:12px;font-weight:600;transition:all var(--transition);border:none;cursor:pointer}
+.channel-card .ch-btn:hover{box-shadow:0 4px 20px rgba(14,165,233,0.25);transform:translateY(-1px)}
+.channel-card .ch-btn:active{transform:scale(0.95)}
+.channels-modal .ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;padding:8px 0}
+
+/* Footer */
+footer{text-align:center;padding:32px 20px;border-top:1px solid var(--border-light);margin-top:auto}
+footer p{font-size:13px;color:var(--text-light)}
+footer span{background:var(--gradient-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700}
+footer .footer-links{display:flex;justify-content:center;gap:24px;margin-bottom:10px}
+footer .footer-links a{font-size:12px;color:var(--text-secondary);transition:color var(--transition);cursor:pointer}
+footer .footer-links a:hover{color:var(--primary)}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+/* Responsive */
+@media(max-width:768px){
+header{top:8px;left:8px;right:8px;height:58px;padding:0 14px;border-radius:20px}
+.header-center{max-width:160px}
+.header-center input{padding:8px 14px 8px 36px;font-size:12px}
+.hero h1{font-size:44px;letter-spacing:-1.5px}
+.hero{padding:100px 16px 50px;min-height:auto}
+.hero-logo{width:70px;height:70px;border-radius:22px;font-size:28px}
+.hero-actions{flex-direction:column;width:100%;max-width:300px;margin:0 auto}
+.hero-btn{width:100%;justify-content:center}
+.hero-scroll{display:none}
+.content-area{padding:0 14px 90px}
+.apps-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.admin-panel{padding:12px}
+.admin-stats{grid-template-columns:repeat(2,1fr)}
+.modal-body{padding:8px 16px 20px}
+.modal-header{padding:16px 16px 8px}
+.modal-actions{grid-template-columns:1fr}
+.channels-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.toast-container{top:80px;padding:0 12px}}
+@media(max-width:480px){
+.hero h1{font-size:34px;letter-spacing:-1px}
+.hero p{font-size:14px}
+.apps-grid{grid-template-columns:1fr}
+.app-card{padding:22px 18px}
+.stat-card .stat-info .stat-num{font-size:20px}
+.toast{border-radius:14px;padding:12px 16px}
+.admin-form{padding:16px}}
+</style>
+</head>
+<body>
+
+<div class="bg-orb">
+<span></span><span></span><span></span><span></span><span></span>
+</div>
+
+<div class="loading-screen" id="loadingScreen">
+<div class="loading-ring"></div>
+<div class="loading-logo">BashaStor</div>
+<div class="loading-text">جاري تجهيز المنصة</div>
+<div class="loading-progress"><span></span></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<header id="mainHeader" style="position:relative;margin:12px auto 0">
+<div class="header-brand">
+<div class="brand-icon">P</div>
+<span class="brand-text">BashaStor</span>
+</div>
+<div class="header-center">
+<svg class="hs-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+<input id="searchInput" type="text" placeholder="ابحث في المنصة..." oninput="filterApps(this.value)">
+</div>
+<div class="header-left">
+<button class="h-btn" onclick="toggleTheme()" title="تغيير المظهر"><svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg></button>
+<button class="h-btn" onclick="openChannelsModal()" title="القنوات"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/></svg></button>
+<button class="h-btn" onclick="openAdmin()" title="لوحة الإدارة"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></button>
+</div>
+</header>
+
+<div class="content-area">
+<div class="page-section active" id="pageApps">
+
+<div class="hero">
+<div class="hero-inner">
+<div class="hero-badge"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> المنصة الرقمية للتطبيقات</div>
+<div class="hero-logo">P</div>
+<h1>Basha<span class="hero-dot">Stor</span></h1>
+<p>مركز التطبيقات والملفات الرقمية — اكتشف وحمّل أحدث التطبيقات والبرامج في منصة عربية احترافية</p>
+<div class="hero-actions">
+<button class="hero-btn primary" onclick="document.getElementById('pageApps').querySelector('.apps-grid').scrollIntoView({behavior:'smooth',block:'start'})"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> تصفح التطبيقات</button>
+<button class="hero-btn ghost" onclick="openChannelsModal()"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg> القنوات</button>
+</div>
+</div>
+<div class="hero-scroll">
+<div class="scroll-ind"></div>
+<span>انتقل للأسفل</span>
+</div>
+</div>
+
+<div class="section-top">
+<div class="section-header" style="margin-bottom:0"><h2><svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg> جميع التطبيقات</h2></div>
+<div style="display:flex;align-items:center;gap:10px">
+<div class="sort-group">
+<button class="sort-btn active" onclick="sortApps('new',this)" id="sortNew">الأحدث</button>
+<button class="sort-btn" onclick="sortApps('popular',this)" id="sortPop">الأكثر تحميلاً</button>
+</div>
+<span class="count-badge" id="appsCount" style="font-size:12px;background:var(--primary-glass);color:var(--primary);padding:4px 14px;border-radius:20px;font-weight:600">0</span>
+</div>
+</div>
+<div class="apps-grid" id="appsGrid"></div>
+
+</div>
+</div>
+
+<footer>
+<div class="footer-links">
+<a onclick="openChannelsModal();return false">القنوات</a>
+<a onclick="document.getElementById('reportModal').classList.add('show');return false">بلاغ</a>
+<a onclick="openAdmin();return false">الإدارة</a>
+</div>
+<p>جميع الحقوق محفوظة &copy; 2025 <span>BashaStor</span></p>
+</footer>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modalOverlay"><div class="modal"><div class="modal-header"><h2 id="modalTitle"></h2><button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><div class="modal-body" id="modalBody"></div></div></div>
+
+<!-- Channels Modal -->
+<div class="modal-overlay" id="channelsModal"><div class="modal" style="max-width:620px"><div class="modal-header"><h2><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>القنوات</h2><button class="modal-close" onclick="closeChannelsModal()"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><div class="modal-body"><div class="channels-modal"><div class="ch-grid" id="channelsGrid"></div></div></div></div></div>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="reportModal"><div class="modal" style="max-width:450px"><div class="modal-header"><h2>إرسال بلاغ</h2><button class="modal-close" onclick="closeReportModal()"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><div class="modal-body">
+<a href="https://wa.me/212676120317" target="_blank" style="display:flex;align-items:center;gap:10px;padding:14px 18px;background:var(--success-glass);border:1px solid rgba(16,185,129,0.15);border-radius:var(--radius-sm);margin-bottom:16px;color:var(--success);font-weight:600;font-size:14px;transition:all var(--transition)"><svg viewBox="0 0 24 24" width="20" height="20" fill="var(--success)"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> واتساب: +212 676120317</a>
+<textarea id="reportText" placeholder="اكتب بلاغك أو اقتراحك هنا..." style="width:100%;padding:12px 16px;background:var(--bg-surface);border:2px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;resize:vertical;min-height:110px;transition:all var(--transition);margin-bottom:12px;font-family:inherit"></textarea>
+<button style="width:100%;padding:14px;border-radius:var(--radius-sm);font-weight:700;font-size:15px;border:none;cursor:pointer;background:var(--gradient);color:#fff;transition:all var(--transition);box-shadow:0 4px 20px rgba(14,165,233,0.2)" onclick="sendReport()">إرسال البلاغ</button>
+</div></div></div>
+
+<!-- Admin Panel -->
+<div class="admin-panel" id="adminPanel">
+<div class="admin-inner">
+<div class="admin-top"><h2><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>لوحة الإدارة</h2><button class="admin-close" onclick="closeAdmin()">إغلاق ✕</button></div>
+
+<div id="adminGateContent">
+<div class="admin-gate">
+<div class="gate-icon"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></div>
+<h2>دخول المشرف</h2>
+<p>هذه المنطقة محمية بكلمة مرور</p>
+<div style="max-width:320px;margin:0 auto">
+<input class="g-input" id="adminPassInput" type="password" placeholder="أدخل كلمة المرور" onkeydown="if(event.key==='Enter')checkAdminPass()">
+<div class="g-error" id="adminPassError">كلمة المرور غير صحيحة</div>
+<button class="g-btn" onclick="checkAdminPass()">تأكيد الدخول</button>
+</div>
+</div>
+</div>
+
+<div id="adminDashboard" style="display:none">
+
+<!-- Stats Cards -->
+<div class="admin-stats" id="adminStats">
+<div class="stat-card"><div class="stat-icon blue"><svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></div><div class="stat-info"><div class="stat-num" id="statApps">0</div><div class="stat-label">التطبيقات</div></div></div>
+<div class="stat-card"><div class="stat-icon green"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></div><div class="stat-info"><div class="stat-num" id="statDownloads">0</div><div class="stat-label">إجمالي التحميلات</div></div></div>
+<div class="stat-card"><div class="stat-icon purple"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div><div class="stat-info"><div class="stat-num" id="statChannels">0</div><div class="stat-label">القنوات</div></div></div>
+<div class="stat-card"><div class="stat-icon orange"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l6.59-6.59L18 9l-9 9z"/></svg></div><div class="stat-info"><div class="stat-num" id="statReports">0</div><div class="stat-label">البلاغات</div></div></div>
+</div>
+
+<div class="admin-tabs">
+<button class="admin-tab active" onclick="switchAdminTab('add',this)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle;margin-left:6px"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> إضافة</button>
+<button class="admin-tab" onclick="switchAdminTab('channels',this)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle;margin-left:6px"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg> القنوات</button>
+<button class="admin-tab" onclick="switchAdminTab('delete',this)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle;margin-left:6px"><path d="M14.12 10.47L12 12.59l-2.13-2.12-1.41 1.41L10.59 14l-2.12 2.12 1.41 1.41L12 15.41l2.12 2.12 1.41-1.41L13.41 14l2.12-2.12zM15.5 4l-1-1h-5l-1 1H5v2h14V4zM6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9z"/></svg> تعديل / حذف</button>
+<button class="admin-tab" onclick="switchAdminTab('reports',this)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle;margin-left:6px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l6.59-6.59L18 9l-9 9z"/></svg> البلاغات</button>
+</div>
+
+<div class="admin-section active" id="adminSectionAdd">
+<form class="admin-form" onsubmit="addApp(event)">
+<div><label class="f-label">اسم التطبيق</label><input class="f-control" id="appTitle" required placeholder="أدخل اسم التطبيق"></div>
+<div><label class="f-label">وصف التطبيق</label><textarea class="f-control" id="appDesc" required placeholder="أدخل وصف التطبيق"></textarea></div>
+<div><label class="f-label">المميزات (كل ميزة في سطر)</label><textarea class="f-control" id="appFeatures" placeholder="سرعة عالية&#10;واجهة سهلة&#10;مجاني"></textarea></div>
+<div><label class="f-label">رابط الصورة (اختياري)</label><input class="f-control" id="appImgUrl" placeholder="https://example.com/image.png"></div>
+<div><label class="f-label">رفع صورة من الجهاز</label><div class="file-wrap"><input type="file" id="appImgFile" accept="image/*" onchange="previewAppImage(this)"><div class="file-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg> اختر صورة</div></div><img class="file-prev" id="appImgPreview"></div>
+<div><label class="f-label">رابط التحميل</label><input class="f-control" id="appLink" required placeholder="https://example.com/download"></div>
+<div><label class="f-label">كلمة سر التحميل (اترك فارغاً إذا لا يوجد)</label><input class="f-control" id="appPassword" placeholder="كلمة سر التحميل"></div>
+<div><label class="f-label">رابط الحصول على كلمة السر</label><input class="f-control" id="appGetPassLink" placeholder="https://t.me/..."></div>
+<button class="f-btn" type="submit"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> نشر التطبيق</button>
+</form>
+</div>
+
+<div class="admin-section" id="adminSectionChannels">
+<form class="admin-form" onsubmit="addChannel(event)" style="margin-bottom:24px">
+<div><label class="f-label">اسم القناة</label><input class="f-control" id="chName" required placeholder="أدخل اسم القناة"></div>
+<div><label class="f-label">رابط القناة</label><input class="f-control" id="chUrl" required placeholder="https://t.me/... أو https://..." dir="ltr" style="text-align:left"></div>
+<div><label class="f-label">وصف القناة (اختياري)</label><input class="f-control" id="chDesc" placeholder="وصف مختصر للقناة"></div>
+<div><label class="f-label">رابط صورة (اختياري)</label><input class="f-control" id="chImgUrl" placeholder="https://example.com/icon.png"></div>
+<div><label class="f-label">رفع صورة</label><div class="file-wrap"><input type="file" id="chImgFile" accept="image/*" onchange="previewChannelImg(this)"><div class="file-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg> اختر صورة</div></div><img class="file-prev" id="chImgPreview"></div>
+<button class="f-btn" type="submit"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> إضافة القناة</button>
+</form>
+<div class="admin-list" id="channelsAdminList"></div>
+</div>
+
+<div class="admin-section" id="adminSectionDelete">
+<div class="admin-list" id="appsDeleteList"></div>
+</div>
+
+<div class="admin-section" id="adminSectionReports">
+<div id="reportsList"></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+const ADMIN_PASSWORD = btoa('PashaStore2025');
+const firebaseConfig = {
+  apiKey: "AIzaSyB0LxSpMi3yrEqIVvZ7IlgxqVb5qOqz6Yg",
+  authDomain: "pasha-store-35534.firebaseapp.com",
+  databaseURL: "https://pasha-store-35534-default-rtdb.firebaseio.com",
+  projectId: "pasha-store-35534",
+  storageBucket: "pasha-store-35534.firebasestorage.app",
+  messagingSenderId: "374581239575",
+  appId: "1:374581239575:web:145dabfc2a6a67c5316c51"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let allApps = [];
+let allChannels = [];
+let isAdmin = false;
+let currentApp = null;
+let editingAppId = null;
+let editingChannelId = null;
+let currentSort = 'new';
+const themeKey = 'ph_theme';
+const appColors = ['#0ea5e9','#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316','#06b6d4'];
+
+function init() {
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'light') document.body.classList.add('light');
+  loadApps();
+  loadChannels();
+  setTimeout(() => document.getElementById('loadingScreen').classList.add('hidden'), 1000);
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  localStorage.setItem(themeKey, document.body.classList.contains('light') ? 'light' : 'dark');
+}
+
+/* Apps */
+function loadApps() {
+  db.ref('apps').on('value', snap => {
+    const data = snap.val();
+    allApps = data ? Object.entries(data).map(([id, a]) => ({ id, ...a })) : [];
+    applySort();
+  }, () => {
+    document.getElementById('appsGrid').innerHTML = '<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l6.59-6.59L18 9l-9 9z"/></svg></div><h3>خطأ في الاتصال</h3><p>تأكد من إعدادات Firebase</p></div>';
+  });
+}
+
+function sortApps(type, btn) {
+  currentSort = type;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  applySort();
+}
+
+function applySort() {
+  let sorted = [...allApps];
+  if (currentSort === 'popular') sorted.sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
+  else sorted.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  renderApps(sorted);
+  updateAppsCount();
+}
+
+function updateAppsCount() {
+  const el = document.getElementById('appsCount');
+  if (el) el.textContent = allApps.length;
+}
+
+function renderApps(apps) {
+  const grid = document.getElementById('appsGrid');
+  if (!apps.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h3>لا توجد تطبيقات</h3><p>لم يتم إضافة أي تطبيق بعد</p></div>';
+    return;
+  }
+  grid.innerHTML = apps.map((a, i) => {
+    const c = appColors[i % appColors.length];
+    const init = a.title ? a.title.charAt(0).toUpperCase() : '?';
+    const icon = a.appImg && a.appImg.startsWith('data:') ? '<img src="'+a.appImg+'" alt="'+a.title+'">' : init;
+    const desc = a.description ? a.description.substring(0, 80) + (a.description.length > 80 ? '...' : '') : '';
+    return '<div class="app-card" onclick="openAppDetail(\''+a.id+'\')" style="animation-delay:'+(i*0.04)+'s"><div class="app-icon" style="background:'+c+'">'+icon+'</div><h3>'+escHtml(a.title)+'</h3><div class="app-desc">'+escHtml(desc)+'</div><div class="app-meta"><span><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>'+(a.downloads||0)+'</span><span><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>'+(a.date||'---')+'</span></div><button class="btn-details">عرض التفاصيل</button></div>';
+  }).join('');
+}
+
+function filterApps(q) {
+  const query = q.toLowerCase().trim();
+  if (!query) { applySort(); updateAppsCount(); return }
+  const f = allApps.filter(a => (a.title && a.title.toLowerCase().includes(query)) || (a.description && a.description.toLowerCase().includes(query)) || (a.features && a.features.toLowerCase().includes(query)));
+  renderApps(f);
+  const cnt = document.getElementById('appsCount');
+  if (cnt) cnt.textContent = f.length + ' / ' + allApps.length;
+}
+
+function openAppDetail(id) {
+  const app = allApps.find(a => a.id === id);
+  if (!app) return;
+  currentApp = app;
+  const c = appColors[allApps.indexOf(app) % appColors.length];
+  const init = app.title ? app.title.charAt(0).toUpperCase() : '?';
+  const icon = app.appImg && app.appImg.startsWith('data:') ? '<img src="'+app.appImg+'" alt="'+app.title+'">' : init;
+  const feats = app.features ? app.features.split('\n').filter(f => f.trim()).map(f => '<li>'+escHtml(f.trim())+'</li>').join('') : '';
+  document.getElementById('modalTitle').textContent = app.title;
+  document.getElementById('modalBody').innerHTML =
+    '<div class="detail-icon" style="background:'+c+'">'+icon+'</div>'+
+    '<div class="detail-title">'+escHtml(app.title)+'</div>'+
+    '<div class="detail-sub">'+(app.date||'---')+'</div>'+
+    '<div class="detail-meta"><div class="dm-item"><div class="dm-val">'+(app.downloads||0)+'</div><div class="dm-label">تحميل</div></div><div class="dm-item"><div class="dm-val">'+(app.date||'---')+'</div><div class="dm-label">تاريخ النشر</div></div></div>'+
+    (app.description ? '<div class="detail-desc">'+escHtml(app.description)+'</div>' : '')+
+    (feats ? '<div class="detail-feat"><h4><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l6.59-6.59L18 9l-9 9z"/></svg> المميزات</h4><ul>'+feats+'</ul></div>' : '')+
+    '<div class="modal-actions"><button class="btn btn-primary btn-full" onclick="startDownload(\''+app.id+'\')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> تحميل الآن</button>'+
+    '<button class="btn btn-secondary" onclick="shareApp(\''+app.id+'\')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg> مشاركة</button></div>';
+  showModal();
+}
+
+function startDownload(id) {
+  const app = allApps.find(a => a.id === id);
+  if (!app) return;
+  if (app.downloadPassword) { showPasswordModal(app) } else { doDownload(app) }
+}
+
+function showPasswordModal(app) {
+  document.getElementById('modalTitle').textContent = '🔒 كلمة المرور';
+  document.getElementById('modalBody').innerHTML =
+    '<div class="password-modal"><div class="pass-label">هذا التطبيق محمي بكلمة مرور</div>'+
+    '<input class="pass-input" id="passInput" type="password" placeholder="****" onkeydown="if(event.key===\'Enter\')confirmPass()">'+
+    '<div class="pass-error" id="passError">كلمة المرور غير صحيحة</div>'+
+    '<button class="btn btn-primary" style="width:100%;max-width:240px;padding:14px;border-radius:var(--radius-sm);font-weight:700;font-size:15px;border:none;cursor:pointer;background:var(--gradient);color:#fff;transition:all var(--transition);margin:0 auto" onclick="confirmPass()">تأكيد</button>'+
+    (app.getPassLink ? '<div class="pass-links"><a href="'+escHtml(app.getPassLink)+'" target="_blank"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l6.59-6.59L18 9l-9 9z"/></svg> الحصول على كلمة المرور</a></div>' : '')+
+    '</div>';
+  showModal();
+  setTimeout(() => { const inp = document.getElementById('passInput'); if (inp) inp.focus() }, 200);
+}
+
+function confirmPass() {
+  const pass = document.getElementById('passInput').value.trim();
+  if (pass === currentApp.downloadPassword) { doDownload(currentApp) }
+  else { document.getElementById('passError').style.display = 'block' }
+}
+
+function doDownload(app) {
+  const nxt = (app.downloads || 0) + 1;
+  db.ref('apps/' + app.id + '/downloads').set(nxt);
+  toast('success', 'جاري التحميل', 'سيبدأ التحميل فوراً');
+  closeModal();
+  if (app.link) setTimeout(() => window.open(app.link, '_blank'), 300);
+}
+
+function shareApp(id) {
+  const app = allApps.find(a => a.id === id);
+  if (!app) return;
+  const d = { title: app.title, text: 'حمّل تطبيق ' + app.title + ' من BashaStor', url: app.link || location.href };
+  if (navigator.share) { navigator.share(d).catch(() => {}) }
+  else { navigator.clipboard.writeText(app.title + ' - ' + (app.link || location.href)).then(() => toast('success', 'تم النسخ', 'تم نسخ رابط التطبيق')).catch(() => toast('error', 'خطأ', 'تعذرت المشاركة')) }
+}
+
+function showModal() { document.getElementById('modalOverlay').classList.add('show') }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show') }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal() });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeReportModal(); closeChannelsModal() } });
+
+function escHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;') }
+
+/* Toast */
+function toast(type, title, message) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div'); t.className = 'toast';
+  const icons = {success:'<path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',error:'<path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',warning:'<path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>',info:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>'};
+  t.innerHTML = '<div class="toast-icon '+type+'"><svg viewBox="0 0 24 24" width="16" height="16">'+(icons[type]||icons.success)+'</svg></div><div class="toast-content"><div class="toast-title">'+title+'</div><div class="toast-message">'+message+'</div></div>';
+  c.appendChild(t);
+  setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 300) }, 4000);
+}
+
+/* Channels */
+function loadChannels() {
+  db.ref('channels').on('value', snap => {
+    const data = snap.val();
+    allChannels = data ? Object.entries(data).map(([id, ch]) => ({ id, ...ch })) : [];
+    renderChannelsGrid();
+    updateStats();
+  });
+}
+
+function renderChannelsGrid() {
+  const grid = document.getElementById('channelsGrid');
+  if (!allChannels.length) { grid.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:30px;grid-column:1/-1">لا توجد قنوات بعد</p>'; return }
+  const colors = appColors;
+  grid.innerHTML = allChannels.map((ch, i) => {
+    const c = colors[i % colors.length];
+    const init = ch.name ? ch.name.charAt(0).toUpperCase() : '?';
+    const img = ch.image && (ch.image.startsWith('data:') || ch.image.startsWith('http')) ? '<img src="'+ch.image+'" alt="'+ch.name+'">' : init;
+    return '<div class="channel-card" onclick="window.open(\''+escHtml(ch.url)+'\',\'_blank\')"><div class="ch-icon" style="background:'+c+'">'+img+'</div><div class="ch-name">'+escHtml(ch.name)+'</div>'+(ch.description?'<div class="ch-desc">'+escHtml(ch.description)+'</div>':'')+'<button class="ch-btn">زيارة</button></div>';
+  }).join('');
+}
+
+function openChannelsModal() { document.getElementById('channelsModal').classList.add('show') }
+function closeChannelsModal() { document.getElementById('channelsModal').classList.remove('show') }
+document.getElementById('channelsModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeChannelsModal() });
+
+/* Report */
+function openReportModal() { document.getElementById('reportModal').classList.add('show') }
+function closeReportModal() { document.getElementById('reportModal').classList.remove('show') }
+document.getElementById('reportModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeReportModal() });
+
+function sendReport() {
+  const text = document.getElementById('reportText').value.trim();
+  if (!text) { toast('error', 'خطأ', 'يرجى كتابة البلاغ'); return }
+  db.ref('reports').push({ text, timestamp: Date.now() }).then(() => {
+    toast('success', 'تم الإرسال', 'شكراً لك، تم استلام بلاغك');
+    document.getElementById('reportText').value = '';
+    closeReportModal();
+  }).catch(e => toast('error', 'خطأ', 'فشل الإرسال: ' + e.message));
+}
+
+/* Admin */
+function openAdmin() {
+  document.getElementById('adminPanel').classList.add('show');
+  if (isAdmin) updateStats();
+}
+function closeAdmin() { document.getElementById('adminPanel').classList.remove('show') }
+
+function checkAdminPass() {
+  const pass = document.getElementById('adminPassInput').value;
+  if (btoa(pass) === ADMIN_PASSWORD) {
+    isAdmin = true;
+    document.getElementById('adminPassError').style.display = 'none';
+    document.getElementById('adminGateContent').style.display = 'none';
+    document.getElementById('adminDashboard').style.display = 'block';
+    loadReports();
+    loadDeleteList();
+    loadChannelsAdminList();
+    updateStats();
+    toast('success', 'مرحباً بك', 'تم فتح لوحة الإدارة');
+  } else {
+    document.getElementById('adminPassError').style.display = 'block';
+  }
+}
+
+function updateStats() {
+  const totalDownloads = allApps.reduce((sum, a) => sum + (a.downloads || 0), 0);
+  document.getElementById('statApps').textContent = allApps.length;
+  document.getElementById('statDownloads').textContent = totalDownloads.toLocaleString();
+  document.getElementById('statChannels').textContent = allChannels.length;
+  db.ref('reports').once('value', snap => {
+    const data = snap.val();
+    document.getElementById('statReports').textContent = data ? Object.keys(data).length : 0;
+  });
+}
+
+function switchAdminTab(tab, btn) {
+  const map = { add:'Add', channels:'Channels', delete:'Delete', reports:'Reports' };
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const sec = document.getElementById('adminSection' + (map[tab] || tab));
+  if (sec) sec.classList.add('active');
+  if (tab !== 'add' && editingAppId) resetAppForm();
+  if (tab === 'channels') { loadChannelsAdminList(); resetChannelForm() }
+  if (tab === 'delete') loadDeleteList();
+  if (tab === 'reports') loadReports();
+  if (tab === 'add') updateStats();
+}
+
+function previewAppImage(input) {
+  const p = document.getElementById('appImgPreview');
+  if (input.files && input.files[0]) {
+    const r = new FileReader();
+    r.onload = e => { p.src = e.target.result; p.classList.add('show') };
+    r.readAsDataURL(input.files[0]);
+  }
+}
+
+function previewChannelImg(input) {
+  const p = document.getElementById('chImgPreview');
+  if (input.files && input.files[0]) {
+    const r = new FileReader();
+    r.onload = e => { p.src = e.target.result; p.classList.add('show') };
+    r.readAsDataURL(input.files[0]);
+  }
+}
+
+function addApp(e) {
+  e.preventDefault();
+  const title = document.getElementById('appTitle').value.trim();
+  const description = document.getElementById('appDesc').value.trim();
+  const features = document.getElementById('appFeatures').value.trim();
+  const appImgUrl = document.getElementById('appImgUrl').value.trim();
+  const link = document.getElementById('appLink').value.trim();
+  const downloadPassword = document.getElementById('appPassword').value.trim();
+  const getPassLink = document.getElementById('appGetPassLink').value.trim();
+  const fileInput = document.getElementById('appImgFile');
+  if (!title || !description || !link) { toast('error', 'خطأ', 'يرجى ملء الحقول المطلوبة'); return }
+  const save = (imgData) => {
+    db.ref('apps').push({ title, description, features, appImg: imgData || '', link, downloadPassword: downloadPassword || '', getPassLink: getPassLink || '', date: new Date().toISOString().split('T')[0], downloads: 0 }).then(() => {
+      toast('success', 'تم النشر', 'تم إضافة التطبيق بنجاح');
+      document.getElementById('appTitle').value = '';
+      document.getElementById('appDesc').value = '';
+      document.getElementById('appFeatures').value = '';
+      document.getElementById('appImgUrl').value = '';
+      document.getElementById('appLink').value = '';
+      document.getElementById('appPassword').value = '';
+      document.getElementById('appGetPassLink').value = '';
+      document.getElementById('appImgPreview').classList.remove('show');
+      document.getElementById('appImgFile').value = '';
+    }).catch(e => toast('error', 'خطأ', 'فشل النشر: ' + e.message));
+  };
+  if (fileInput.files && fileInput.files[0]) {
+    const r = new FileReader();
+    r.onload = e => save(e.target.result);
+    r.readAsDataURL(fileInput.files[0]);
+  } else { save(appImgUrl || '') }
+}
+
+function editApp(id) {
+  const app = allApps.find(a => a.id === id);
+  if (!app) return;
+  resetChannelForm();
+  editingAppId = id;
+  document.getElementById('appTitle').value = app.title || '';
+  document.getElementById('appDesc').value = app.description || '';
+  document.getElementById('appFeatures').value = app.features || '';
+  document.getElementById('appImgUrl').value = '';
+  document.getElementById('appLink').value = app.link || '';
+  document.getElementById('appPassword').value = app.downloadPassword || '';
+  document.getElementById('appGetPassLink').value = app.getPassLink || '';
+  document.getElementById('appImgPreview').classList.remove('show');
+  document.getElementById('appImgFile').value = '';
+  if (app.appImg && app.appImg.startsWith('data:')) {
+    document.getElementById('appImgPreview').src = app.appImg;
+    document.getElementById('appImgPreview').classList.add('show');
+  }
+  const submitBtn = document.querySelector('#adminSectionAdd .f-btn');
+  submitBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg> حفظ التعديلات';
+  const form = document.querySelector('#adminSectionAdd .admin-form');
+  form.onsubmit = (e) => updateApp(e);
+  switchAdminTab('add', document.querySelector('.admin-tab[onclick*="\'add\'"]'));
+  window.scrollTo({ top: document.getElementById('adminSectionAdd').offsetTop, behavior: 'smooth' });
+}
+
+function updateApp(e) {
+  e.preventDefault();
+  const title = document.getElementById('appTitle').value.trim();
+  const description = document.getElementById('appDesc').value.trim();
+  const features = document.getElementById('appFeatures').value.trim();
+  const appImgUrl = document.getElementById('appImgUrl').value.trim();
+  const link = document.getElementById('appLink').value.trim();
+  const downloadPassword = document.getElementById('appPassword').value.trim();
+  const getPassLink = document.getElementById('appGetPassLink').value.trim();
+  const fileInput = document.getElementById('appImgFile');
+  if (!title || !description || !link) { toast('error', 'خطأ', 'يرجى ملء الحقول المطلوبة'); return }
+  const save = (imgData) => {
+    const updates = { title, description, features, link, downloadPassword: downloadPassword || '', getPassLink: getPassLink || '' };
+    if (imgData) updates.appImg = imgData;
+    db.ref('apps/' + editingAppId).update(updates).then(() => {
+      toast('success', 'تم التعديل', 'تم تحديث التطبيق بنجاح');
+      resetAppForm();
+    }).catch(e => toast('error', 'خطأ', 'فشل التعديل: ' + e.message));
+  };
+  if (fileInput.files && fileInput.files[0]) {
+    const r = new FileReader();
+    r.onload = ev => save(ev.target.result);
+    r.readAsDataURL(fileInput.files[0]);
+  } else { save(appImgUrl || '') }
+}
+
+function resetAppForm() {
+  editingAppId = null;
+  const submitBtn = document.querySelector('#adminSectionAdd .f-btn');
+  submitBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> نشر التطبيق';
+  const form = document.querySelector('#adminSectionAdd .admin-form');
+  form.onsubmit = (e) => addApp(e);
+  document.getElementById('appTitle').value = '';
+  document.getElementById('appDesc').value = '';
+  document.getElementById('appFeatures').value = '';
+  document.getElementById('appImgUrl').value = '';
+  document.getElementById('appLink').value = '';
+  document.getElementById('appPassword').value = '';
+  document.getElementById('appGetPassLink').value = '';
+  document.getElementById('appImgPreview').classList.remove('show');
+  document.getElementById('appImgFile').value = '';
+}
+
+function resetChannelForm() {
+  editingChannelId = null;
+  const submitBtn = document.querySelector('#adminSectionChannels .f-btn');
+  submitBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> إضافة القناة';
+  const form = document.querySelector('#adminSectionChannels .admin-form');
+  form.onsubmit = (e) => addChannel(e);
+}
+
+function addChannel(e) {
+  e.preventDefault();
+  const name = document.getElementById('chName').value.trim();
+  const url = document.getElementById('chUrl').value.trim();
+  const description = document.getElementById('chDesc').value.trim();
+  const imgUrl = document.getElementById('chImgUrl').value.trim();
+  const fileInput = document.getElementById('chImgFile');
+  if (!name || !url) { toast('error', 'خطأ', 'يرجى إدخال اسم ورابط القناة'); return }
+  const save = (imgData) => {
+    db.ref('channels').push({ name, url, description: description || '', image: imgData || '', date: new Date().toISOString().split('T')[0] }).then(() => {
+      toast('success', 'تمت الإضافة', 'تم إضافة القناة بنجاح');
+      document.getElementById('chName').value = '';
+      document.getElementById('chUrl').value = '';
+      document.getElementById('chDesc').value = '';
+      document.getElementById('chImgUrl').value = '';
+      document.getElementById('chImgPreview').classList.remove('show');
+      document.getElementById('chImgFile').value = '';
+    }).catch(e => toast('error', 'خطأ', 'فشل الإضافة: ' + e.message));
+  };
+  if (fileInput.files && fileInput.files[0]) {
+    const r = new FileReader();
+    r.onload = e => save(e.target.result);
+    r.readAsDataURL(fileInput.files[0]);
+  } else { save(imgUrl || '') }
+}
+
+function loadChannelsAdminList() {
+  const container = document.getElementById('channelsAdminList');
+  db.ref('channels').on('value', snap => {
+    const data = snap.val();
+    if (!data) { container.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:30px">لا توجد قنوات</p>'; return }
+    const chs = Object.entries(data);
+    container.innerHTML = chs.map(([id, ch]) =>
+      '<div class="l-item"><div class="li-info"><div class="li-avatar" style="background:'+appColors[Math.floor(Math.random()*appColors.length)]+'">'+(ch.name?ch.name.charAt(0).toUpperCase():'?')+'</div><span class="li-name">'+escHtml(ch.name)+'</span></div><div class="li-actions"><button class="edit-btn" onclick="editChannel(\''+id+'\')" title="تعديل"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button onclick="confirmDeleteChannel(\''+id+'\')" title="حذف"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div></div>'
+    ).join('');
+  });
+}
+
+function editChannel(id) {
+  const ch = allChannels.find(c => c.id === id);
+  if (!ch) return;
+  editingChannelId = id;
+  document.getElementById('chName').value = ch.name || '';
+  document.getElementById('chUrl').value = ch.url || '';
+  document.getElementById('chDesc').value = ch.description || '';
+  document.getElementById('chImgUrl').value = '';
+  document.getElementById('chImgPreview').classList.remove('show');
+  document.getElementById('chImgFile').value = '';
+  const submitBtn = document.querySelector('#adminSectionChannels .f-btn');
+  submitBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;margin-left:8px"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg> حفظ التعديلات';
+  const form = document.querySelector('#adminSectionChannels .admin-form');
+  form.onsubmit = (e) => updateChannel(e);
+  window.scrollTo({ top: document.getElementById('adminSectionChannels').offsetTop, behavior: 'smooth' });
+}
+
+function updateChannel(e) {
+  e.preventDefault();
+  const name = document.getElementById('chName').value.trim();
+  const url = document.getElementById('chUrl').value.trim();
+  const description = document.getElementById('chDesc').value.trim();
+  const imgUrl = document.getElementById('chImgUrl').value.trim();
+  const fileInput = document.getElementById('chImgFile');
+  if (!name || !url) { toast('error', 'خطأ', 'يرجى إدخال اسم ورابط القناة'); return }
+  const save = (imgData) => {
+    const updates = { name, url, description: description || '' };
+    if (imgData) updates.image = imgData;
+    db.ref('channels/' + editingChannelId).update(updates).then(() => {
+      toast('success', 'تم التعديل', 'تم تحديث القناة بنجاح');
+      resetChannelForm();
+    }).catch(e => toast('error', 'خطأ', 'فشل التعديل: ' + e.message));
+  };
+  if (fileInput.files && fileInput.files[0]) {
+    const r = new FileReader();
+    r.onload = ev => save(ev.target.result);
+    r.readAsDataURL(fileInput.files[0]);
+  } else { save(imgUrl || '') }
+}
+
+function confirmDeleteChannel(id) {
+  if (confirm('هل أنت متأكد من حذف هذه القناة؟')) {
+    db.ref('channels/' + id).remove().then(() => toast('success', 'تم الحذف', 'تم حذف القناة')).catch(e => toast('error', 'خطأ', 'فشل الحذف: ' + e.message));
+  }
+}
+
+function loadDeleteList() {
+  const container = document.getElementById('appsDeleteList');
+  db.ref('apps').on('value', snap => {
+    const data = snap.val();
+    if (!data) { container.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:40px">لا توجد تطبيقات</p>'; return }
+    const apps = Object.entries(data);
+    container.innerHTML = apps.map(([id, app]) =>
+      '<div class="l-item"><div class="li-info"><div class="li-avatar" style="background:'+appColors[Math.floor(Math.random()*appColors.length)]+'">'+(app.title?app.title.charAt(0).toUpperCase():'?')+'</div><span class="li-name">'+escHtml(app.title)+'</span></div><div class="li-actions"><button class="edit-btn" onclick="editApp(\''+id+'\')" title="تعديل"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button onclick="confirmDeleteApp(\''+id+'\')" title="حذف"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div></div>'
+    ).join('');
+  });
+}
+
+function confirmDeleteApp(id) {
+  if (confirm('هل أنت متأكد من حذف هذا التطبيق؟')) {
+    db.ref('apps/' + id).remove().then(() => toast('success', 'تم الحذف', 'تم حذف التطبيق')).catch(e => toast('error', 'خطأ', 'فشل الحذف: ' + e.message));
+  }
+}
+
+function loadReports() {
+  const container = document.getElementById('reportsList');
+  db.ref('reports').on('value', snap => {
+    const data = snap.val();
+    if (!data) { container.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:40px">لا توجد بلاغات</p>'; return }
+    const reports = Object.entries(data).reverse();
+    container.innerHTML = reports.map(([id, r]) =>
+      '<div class="report-item"><div class="r-text">'+escHtml(r.text)+'</div><div class="r-meta"><span>'+new Date(r.timestamp).toLocaleString('ar-EG')+'</span><span class="r-del" onclick="confirmDeleteReport(\''+id+'\')">حذف</span></div></div>'
+    ).join('');
+  });
+}
+
+function confirmDeleteReport(id) {
+  if (confirm('حذف هذا البلاغ؟')) {
+    db.ref('reports/' + id).remove().then(() => toast('success', 'تم', 'تم حذف البلاغ'));
+  }
+}
+
+init();
+</script>
+</body>
+</html>
